@@ -123,7 +123,7 @@ jobs:
 
       - name: OSV Scanner
         if: matrix.name == 'Dependencies'
-        uses: google/osv-scanner-action/osv-scanner-action@b1d267aea5211fa648d9d442fa64b90dbdcbdd36 # v2.7.0
+        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
         with:
           scan-args: |-
             --recursive
@@ -131,7 +131,7 @@ jobs:
 
       - name: Dependency Review
         if: matrix.name == 'Dependencies' && github.event_name == 'pull_request'
-        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
 
       - name: Gitleaks OSS CLI
         if: matrix.name == 'Secrets'
@@ -346,7 +346,7 @@ jobs:
           github.event_name == 'push' ||
           (github.event.pull_request.head.repo.full_name == github.repository &&
           github.event.pull_request.user.type != 'Bot')
-        uses: SonarSource/sonarqube-scan-action@e805d875275f728fac1885b413934be6d7c63f65 # v8.4.1
+        uses: SonarSource/sonarqube-scan-action@59202af334b4ba7b5db01b701b8e79f8b3bef0f4 # v8.5.0
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ steps.sonar-config.outputs.host_url }}
