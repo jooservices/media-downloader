@@ -23,6 +23,11 @@
     return Array.isArray(listed) ? listed.filter(item => typeof item === "string") : [];
   }
 
+  // One video is listed on several mirrors with the same quality. The v16 mirrors answer a browser's download with
+  // 403 (2170 of 2170 tries in the live history), while v19 answered every time (28 of 28), so v19 goes first and
+  // the page's own order only breaks the remaining ties.
+  const mirrorRank = url => (String(url).startsWith("https://v19-") || String(url).startsWith("https://v19.") ? 0 : 1);
+
   function bestAddress(candidates) {
     let best = null;
     for (const candidate of candidates) {
@@ -31,7 +36,7 @@
       }
       const score =
         (Number(candidate.bitrate) || 0) * 1_000_000 + (Number(candidate.width) || 0) * (Number(candidate.height) || 0);
-      if (!best || score > best.score) {
+      if (!best || score > best.score || (score === best.score && mirrorRank(candidate.url) < mirrorRank(best.url))) {
         best = { ...candidate, score };
       }
     }

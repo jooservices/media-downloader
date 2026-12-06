@@ -85,3 +85,22 @@ test("a file on another host is ignored", () => {
   });
   assert.equal(extractMedia(item).length, 0);
 });
+
+test("a video listed on several mirrors is taken from the v19 mirror, which browsers can download", () => {
+  const list = [
+    "https://v16-webapp-prime.tiktok.com/video/tos/alisg/a.mp4",
+    "https://v19-webapp-prime.tiktok.com/video/tos/alisg/a.mp4",
+    "https://v26-webapp-prime.tiktok.com/video/tos/alisg/a.mp4"
+  ];
+  const item = video("7712300038852021517", {
+    bitrateInfo: [{ Bitrate: 900000, Width: 720, Height: 1280, PlayAddr: { UrlList: list } }]
+  });
+  const [saved] = plain(extractMedia(item));
+  assert.equal(saved.url, list[1]);
+  const [first] = plain(
+    extractMedia(
+      video("7712300038852021518", { bitrateInfo: [{ Bitrate: 900000, PlayAddr: { UrlList: [list[0], list[2]] } }] })
+    )
+  );
+  assert.equal(first.url, list[0], "without a v19 mirror the page's own order is kept");
+});
