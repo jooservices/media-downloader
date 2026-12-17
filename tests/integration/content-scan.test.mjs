@@ -697,6 +697,24 @@ test("login words in a banner or menu, or a hidden password box, are not a login
   }
 });
 
+test("a shown password box counts even when a hidden one comes first, a CSS-hidden one does not", async () => {
+  const hidden = { getClientRects: () => [{}] };
+  const shown = { getClientRects: () => [{}] };
+  const withBoxes = nodes => {
+    const page = scanPage({
+      tweak: sandbox => {
+        sandbox.getComputedStyle = node => ({ visibility: node === hidden ? "hidden" : "visible" });
+      }
+    });
+    page.document.querySelectorAll = selector => (selector.includes("password") ? nodes : []);
+    return page;
+  };
+  const wall = await start(withBoxes([hidden, shown]));
+  assert.equal(wall.reason, "login_required");
+  const none = await start(withBoxes([hidden]));
+  assert.notEqual(none.reason, "login_required");
+});
+
 test("an empty page says what the page-world hook could read, or that it never reported in", async () => {
   const hooked = scanPage({
     tweak: sandbox => {

@@ -191,7 +191,8 @@ globalThis.PageMediaSaver ??= {};
     publishAutoState("AUTO_DONE");
   }
 
-  // A node counts as shown when the page can lay it out; the fake pages in tests have no layout API.
+  // A node counts as shown when the page can lay it out and it is not hidden with CSS visibility; the fake
+  // pages in tests have no layout API, so they count as shown.
   function isShown(node) {
     if (!node) {
       return false;
@@ -199,7 +200,18 @@ globalThis.PageMediaSaver ??= {};
     if (typeof node.getClientRects !== "function") {
       return true;
     }
-    return node.getClientRects().length > 0;
+    if (node.getClientRects().length === 0) {
+      return false;
+    }
+    const style = typeof getComputedStyle === "function" ? getComputedStyle(node) : null;
+    return !style || (style.visibility !== "hidden" && style.visibility !== "collapse");
+  }
+
+  function passwordBoxShown() {
+    const selector = 'input[type="password"]';
+    const all =
+      typeof document.querySelectorAll === "function" ? Array.from(document.querySelectorAll(selector) || []) : [];
+    return [...all, document.querySelector(selector)].some(isShown);
   }
 
   function emptyPageReason() {
@@ -215,7 +227,7 @@ globalThis.PageMediaSaver ??= {};
     const loginUrl = /\/(?:login|log-in|signin|sign-in|checkpoint|challenge)(?:\/|$)/i.test(pathname);
     // Words such as "log in" also sit in banners and menus of pages a signed-in user can read, so only an
     // address that is a sign-in page or a password box that is really shown counts as a login wall.
-    if (loginUrl || isShown(document.querySelector('input[type="password"]'))) {
+    if (loginUrl || passwordBoxShown()) {
       return "login_required";
     }
     if (!document.body || !url) {
