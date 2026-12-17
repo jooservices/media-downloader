@@ -679,6 +679,42 @@ test("an empty page with a password box says the site wants a sign-in", async ()
   assert.match(state.message, /asking for a sign-in/);
 });
 
+test("login words in a banner or menu, or a hidden password box, are not a login wall", async () => {
+  for (const tweak of [
+    sandbox => {
+      Object.defineProperty(sandbox.document, "body", {
+        get: () => ({ scrollHeight: 800, innerText: "Log in to see more. Email, phone or username. Posts" })
+      });
+    },
+    sandbox => {
+      sandbox.document.querySelector = selector =>
+        selector.includes("password") ? { getClientRects: () => [] } : null;
+    }
+  ]) {
+    const state = await start(scanPage({ tweak }));
+    assert.notEqual(state.reason, "login_required");
+    assert.notEqual(state.noRetry, true);
+  }
+});
+
+test("a shown password box counts even when a hidden one comes first, a CSS-hidden one does not", async () => {
+  const hidden = { getClientRects: () => [{}] };
+  const shown = { getClientRects: () => [{}] };
+  const withBoxes = nodes => {
+    const page = scanPage({
+      tweak: sandbox => {
+        sandbox.getComputedStyle = node => ({ visibility: node === hidden ? "hidden" : "visible" });
+      }
+    });
+    page.document.querySelectorAll = selector => (selector.includes("password") ? nodes : []);
+    return page;
+  };
+  const wall = await start(withBoxes([hidden, shown]));
+  assert.equal(wall.reason, "login_required");
+  const none = await start(withBoxes([hidden]));
+  assert.notEqual(none.reason, "login_required");
+});
+
 test("an empty page says what the page-world hook could read, or that it never reported in", async () => {
   const hooked = scanPage({
     tweak: sandbox => {
